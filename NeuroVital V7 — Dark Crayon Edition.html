@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>NeuroVital V7 — Dark Crayon Research Platform</title>
+  <style>
+    :root {
+      --bg: #090a0f;
+      --bg-elev: #11131d;
+      --card: #171926;
+      --card-soft: #1f2233;
+      --border: #2c3147;
+      --crayon: #c4b5fd;
+      --text: #eef0f8;
+      --muted: #a3aac4;
+      --lav: #8b5cf6;
+      --lav-soft: #241d3d;
+      --sky: #38bdf8;
+      --sky-soft: #122838;
+      --pink: #ec4899;
+      --pink-soft: #331629;
+      --mint: #34d399;
+      --mint-soft: #112d26;
+      --butter: #facc15;
+      --butter-soft: #2d2710;
+      --rose: #fb7185;
+      --rose-soft: #33151d;
+      --radius: 20px;
+      --radius-sm: 12px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(196, 181, 253, 0.28);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 0 1.5px rgba(196, 181, 253, 0.24);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background:
+        radial-gradient(circle at 12% 6%, rgba(139, 92, 246, 0.16), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.12), transparent 34%),
+        radial-gradient(circle at 50% 96%, rgba(236, 72, 153, 0.1), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Butterflies & Hearts (never block clicks) */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .ambient-item {
+      position: absolute;
+      bottom: -44px;
+      opacity: 0.4;
+      pointer-events: none;
+      animation: driftUp linear infinite;
+      will-change: transform, opacity;
+    }
+    .ambient-item.bf svg {
+      width: 22px;
+      height: 22px;
+      animation: wingFlutter 0.65s ease-in-out infinite alternate;
+    }
+    .ambient-item.ht svg {
+      width: 14px;
+      height: 14px;
+    }
+    @keyframes driftUp {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+      12% { opacity: 0.4; }
+      50% { transform: translateY(-52vh) translateX(18px) rotate(10deg); opacity: 0.34; }
+      88% { opacity: 0.25; }
+      100% { transform: translateY(-108vh) translateX(-14px) rotate(-8deg); opacity: 0; }
+    }
+    @keyframes wingFlutter {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0.45); }
+    }
+
+    .boop-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9998;
+      font-size: 16px;
+      animation: boopFly 0.95s ease-out forwards;
+    }
+    @keyframes boopFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.75) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -62px)) scale(1.3) rotate(var(--rot, 18deg)); }
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, details summary:focus-visible {
+      outline: 3px solid var(--sky);
+      outline-offset: 2px;
+    }
+
+    /* Header & Sticky Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 10, 15, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1.5px solid var(--border);
+    }
+    .topbar-inner { max-width: 1220px; margin: 0 auto; padding: 10px 14px 0 14px; }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--lav-soft);
+      border: 1.5px solid var(--crayon);
+      color: var(--crayon);
+      font-family: var(--mono);
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-title { font-weight: 900; font-size: 16px; color: var(--text); }
+    .brand-title span {
+      background: var(--lav-soft);
+      border: 1px solid rgba(196, 181, 253, 0.45);
+      color: var(--crayon);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      margin-left: 4px;
+    }
+    .brand-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+    .util-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lang-select {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--card-soft); color: var(--text); transform: translateY(-1px); }
+    .tab-btn.active {
+      background: var(--lav);
+      color: #fff;
+      border-color: var(--crayon);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Main Content */
+    .main {
+      position: relative;
+      z-index: 5;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 14px 140px 14px;
+    }
+    .view { display: none; animation: fadeIn 0.18s ease-out; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .safety-bar {
+      background: var(--butter-soft);
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 14px;
+      padding: 9px 13px;
+      font-size: 12px;
+      color: #fef08a;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .distinction-bar {
+      background: var(--sky-soft);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 9px 13px;
+      font-size: 12px;
+      color: #bae6fd;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .subcard {
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #141624 0%, #1d1833 58%, #122133 100%);
+      border-color: rgba(196, 181, 253, 0.45);
+    }
+    .hero-art-frame {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 18px;
+      border: 2px solid rgba(196, 181, 253, 0.55);
+      background: #0d111d;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .hero-art-frame svg, .hero-art-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    h1 { font-size: 22px; font-weight: 900; color: var(--text); letter-spacing: -0.02em; margin-bottom: 4px; }
+    h2 { font-size: 16.5px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+    h3 { font-size: 14.5px; font-weight: 800; color: var(--crayon); margin-bottom: 4px; }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sky);
+      margin-bottom: 3px;
+    }
+    .sub { font-size: 13px; color: var(--muted); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 680px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 980px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { justify-content: space-between; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 12px; }
+    .hidden { display: none !important; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-family: var(--mono);
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(196, 181, 253, 0.35);
+      background: var(--card-soft);
+      color: var(--crayon);
+    }
+    .pill-lav { background: var(--lav-soft); color: #ddd6fe; }
+    .pill-pink { background: var(--pink-soft); color: #f9a8d4; border-color: rgba(236, 72, 153, 0.45); }
+    .pill-sky { background: var(--sky-soft); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+    .pill-mint { background: var(--mint-soft); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+    .pill-butter { background: var(--butter-soft); color: #fde047; border-color: rgba(250, 204, 21, 0.45); }
+    .pill-rose { background: var(--rose-soft); color: #fda4af; border-color: rgba(251, 113, 133, 0.45); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--card-soft);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:hover { border-color: var(--crayon); }
+    .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 11.5px; border-radius: 999px; }
+    .btn-block { width: 100%; }
+    .btn-lav { background: var(--lav); color: #fff; border-color: var(--crayon); }
+    .btn-pink { background: var(--pink); color: #fff; border-color: #f9a8d4; }
+    .btn-sky { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+    .btn-mint { background: #059669; color: #fff; border-color: #6ee7b7; }
+    .btn-butter { background: var(--butter-soft); color: #fde047; border-color: rgba(250, 204, 21, 0.55); }
+    .btn-rose { background: var(--rose-soft); color: #fda4af; border-color: rgba(251, 113, 133, 0.5); }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: var(--font);
+    }
+    .field-label { display: block; font-size: 11.5px; color: var(--crayon); margin-bottom: 4px; font-weight: 800; }
+
+    .kpi {
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 800; }
+    .kpi-val { font-family: var(--mono); font-size: 21px; font-weight: 900; color: var(--text); margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--sky); font-weight: 700; }
+
+    .launch-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .launch-card:hover { background: var(--card-soft); border-color: var(--crayon); transform: translateY(-2px); }
+
+    .mochi-bubble {
+      background: var(--bg-elev);
+      border: 1.5px solid rgba(196, 181, 253, 0.45);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    details.meth-box {
+      margin-top: 10px;
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: var(--bg-elev);
+      font-size: 12px;
+    }
+    details.meth-box summary { cursor: pointer; font-weight: 800; color: var(--crayon); list-style: none; }
+    details.meth-box summary::-webkit-details-marker { display: none; }
+    details.meth-box p { margin-top: 5px; color: var(--muted); }
+
+    /* Interactive Stages */
+    .stage-box {
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      user-select: none;
+    }
+    .big-pad {
+      width: 100%;
+      height: 150px;
+      border-radius: 16px;
+      border: 2px solid var(--crayon);
+      background: var(--card-soft);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .big-pad.go { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+    .big-pad.early { background: var(--rose-soft); color: #fda4af; border-color: var(--rose); }
+    .big-pad.ok { background: var(--mint-soft); color: #6ee7b7; border-color: var(--mint); }
+
+    .pat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 240px; margin: 12px auto; }
+    .pat-tile { aspect-ratio: 1/1; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card); cursor: pointer; }
+    .pat-tile.lit { background: var(--butter); border-color: #fef08a; }
+    .pat-tile.tap { background: var(--lav); border-color: var(--crayon); }
+
+    .contrast-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 230px; margin: 12px auto; }
+    .contrast-tile { aspect-ratio: 1/1; border-radius: 12px; border: 1.5px solid var(--border); cursor: pointer; }
+
+    .breath-circle {
+      width: 144px;
+      height: 144px;
+      border-radius: 50%;
+      border: 2px solid var(--crayon);
+      background: var(--lav-soft);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 14px auto;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.9s ease-in-out, background 0.5s ease;
+    }
+    .breath-circle.expand { transform: scale(1.22); background: var(--sky-soft); }
+    .breath-circle.shrink { transform: scale(0.88); background: var(--mint-soft); }
+
+    /* Tables & Charts */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { font-weight: 800; color: var(--crayon); background: var(--card-soft); }
+    .chart-box {
+      width: 100%;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+    }
+    .chart-box svg { width: 100%; height: auto; display: block; }
+
+    /* Guaranteed Always-Visible Mochi Dock (z-index: 9999) */
+    .mochi-dock {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 9999;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100vw - 24px);
+    }
+    .mochi-dock-bubble {
+      pointer-events: auto;
+      background: var(--card);
+      border: 1.5px solid var(--crayon);
+      color: var(--text);
+      border-radius: 16px 16px 4px 16px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      max-width: 220px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .mochi-dock-bubble.collapsed { display: none; }
+    .mochi-dock-btn {
+      pointer-events: auto;
+      width: 82px;
+      height: 82px;
+      border-radius: 999px;
+      border: 2.5px solid var(--crayon);
+      background: #121728;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      padding: 0;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mochi-dock-btn svg, .mochi-dock-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mochi-body-group { transform-origin: 120px 140px; animation: mochiFloat 3.1s ease-in-out infinite; }
+    .mochi-eyes { transform-origin: 120px 118px; animation: mochiBlink 4.6s infinite; }
+    .mochi-svg.squish .mochi-body-group { animation: mochiSquish 0.55s cubic-bezier(0.28, 0.84, 0.42, 1) 1; }
+    .mochi-svg.breath-expand .mochi-body-group { transform: scale(1.12); transition: transform 0.9s ease-in-out; animation: none; }
+    .mochi-svg.breath-shrink .mochi-body-group { transform: scale(0.9); transition: transform 0.9s ease-in-out; animation: none; }
+    @keyframes mochiFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes mochiBlink { 0%, 44%, 48%, 93%, 97%, 100% { transform: scaleY(1); } 46%, 95% { transform: scaleY(0.12); } }
+    @keyframes mochiSquish {
+      0% { transform: translateY(0) scale(1, 1); }
+      25% { transform: translateY(5px) scale(1.12, 0.85); }
+      58% { transform: translateY(-10px) scale(0.92, 1.1); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 4, 8, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--card);
+      border: 2px solid rgba(196, 181, 253, 0.55);
+      border-radius: 22px;
+      max-width: 720px;
+      width: 100%;
+      padding: 18px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 104px;
+      right: 14px;
+      z-index: 9998;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      max-width: 280px;
+    }
+    .toast {
+      background: var(--lav-soft);
+      border: 1.5px solid var(--crayon);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .storage-bar {
+      width: 100%;
+      height: 12px;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .storage-fill { height: 100%; background: var(--mint); transition: width 0.25s ease; }
+
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .topbar, .ambient-layer, .mochi-dock, .toast-box, .main, .no-print { display: none !important; }
+      #report-modal { display: block !important; position: static !important; background: none !important; padding: 0 !important; }
+      #report-modal .modal-card { background: #fff !important; color: #111 !important; box-shadow: none !important; border: none !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="ambient-layer" class="ambient-layer" aria-hidden="true"></div>
+  <div id="toast-box" class="toast-box" aria-live="polite"></div>
+
+  <!-- Privacy Proof Modal -->
+  <div id="privacy-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="priv-title">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="row between mb-3">
+        <h2 id="priv-title" style="margin:0;">100% On-Device Privacy Proof</h2>
+        <button type="button" class="btn btn-sm" id="btn-close-privacy" aria-label="Close">✕</button>
+      </div>
+      <p class="sub mb-2"><strong>Zero external CDNs, zero tracking scripts, zero automatic cloud uploads.</strong> All experiments, rule-based insights, image symmetry checks, and CSV/JSON exports run locally in your browser.</p>
+      <p class="sub mb-3"><strong>Honest Storage Notice:</strong> Data is stored in browser <code>localStorage</code>, which is <strong>NOT encrypted</strong>. Do not store sensitive medical records or private personal identifiers.</p>
+      <div class="subcard mb-3 mono" style="font-size:12px;" id="privacy-stats"></div>
+      <button type="button" class="btn btn-lav btn-block" id="btn-ok-privacy">Keep Local</button>
+    </div>
+  </div>
+
+  <!-- Shareable Snapshot Modal -->
+  <div id="snapshot-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="snap-title">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="row between mb-3">
+        <h2 id="snap-title" style="margin:0;">Mochi Research Snapshot</h2>
+        <button type="button" class="btn btn-sm" id="btn-close-snapshot" aria-label="Close">✕</button>
+      </div>
+      <div id="snapshot-preview" class="subcard mb-3"></div>
+      <div class="row">
+        <button type="button" class="btn btn-pink" id="btn-download-snapshot" style="flex:1;">Download SVG Card</button>
+        <button type="button" class="btn btn-lav" id="btn-copy-snapshot">Copy Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Research Report Generator Modal -->
+  <div id="report-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rep-title">
+    <div class="modal-card">
+      <div class="row between mb-3 no-print">
+        <h2 id="rep-title" style="margin:0;">Research Report Generator</h2>
+        <button type="button" class="btn btn-sm" id="btn-close-report" aria-label="Close">✕</button>
+      </div>
+      <div class="row mb-3 no-print">
+        <select id="rep-session-select" class="select" style="flex:1;min-width:200px;"></select>
+        <button type="button" class="btn btn-sky btn-sm" id="btn-rep-print">Print / Save PDF</button>
+        <button type="button" class="btn btn-mint btn-sm" id="btn-rep-csv">Download CSV</button>
+      </div>
+      <div id="rep-body" class="subcard"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-badge">NV</div>
+          <div>
+            <div class="brand-title">NeuroVital <span>V7</span></div>
+            <div class="brand-sub">Dark Crayon Research Platform · On-Device</div>
+          </div>
+        </div>
+        <div class="util-row">
+          <select id="lang-select" class="lang-select" aria-label="Language selector">
+            <option value="en">EN</option>
+            <option value="ta">தமிழ்</option>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ja">日本語</option>
+            <option value="es">Español</option>
+            <option value="ko">한국어</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-butter" id="btn-open-privacy">🔒 <span data-i18n="priv_btn">Privacy</span></button>
+          <button type="button" class="btn btn-sm btn-lav" id="btn-start-tour">✨ <span data-i18n="tour_btn">Demo Tour</span></button>
+          <button type="button" class="btn btn-sm btn-pink" id="btn-open-snapshot">📸 <span data-i18n="snap_btn">Snapshot</span></button>
+        </div>
+      </div>
+
+      <nav class="tab-strip" role="tablist" aria-label="Main Modules">
+        <button type="button" class="tab-btn active" role="tab" data-tab="overview">🏠 <span data-i18n="tab_overview">Overview</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="cognitive">⚡ <span data-i18n="tab_cognitive">Cognitive Lab</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="studio">🔬 <span data-i18n="tab_studio">Research Studio</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="insights">🤖 <span data-i18n="tab_insights">AI Insights</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="physical">👁 <span data-i18n="tab_physical">Physical &amp; Sensory</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="facial">🪞 <span data-i18n="tab_facial">Facial Symmetry</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="nutrition">🥗 <span data-i18n="tab_nutrition">Neuro-Nutrition</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="neurodata">🧠 <span data-i18n="tab_neurodata">Neuro &amp; Data Lab</span></button>
+        <button type="button" class="tab-btn" role="tab" data-tab="workspace">🗂 <span data-i18n="tab_workspace">Workspace</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="safety-bar">
+      <strong id="i18n-safety-title">Educational Research Notice:</strong>
+      <span id="i18n-safety-body">Educational experiments &amp; wellness tools only — NOT clinical diagnosis. Data stays locally in unencrypted localStorage.</span>
+    </div>
+
+    <!-- Judge's 3-Minute Demo Tour Banner -->
+    <div id="tour-banner" class="card hidden" style="background:var(--lav-soft);">
+      <div class="row between mb-2">
+        <div class="row">
+          <span class="pill pill-pink" id="tour-pill">STEP 1 / 5</span>
+          <strong id="tour-title" style="font-size:14px;">Judge's 3-Minute Demo Tour</strong>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-tour-close" aria-label="Close Tour">✕</button>
+      </div>
+      <p id="tour-desc" class="sub mb-2" style="color:var(--crayon);font-weight:600;"></p>
+      <div class="row">
+        <button type="button" class="btn btn-sm" id="btn-tour-prev">← Back</button>
+        <button type="button" class="btn btn-sm btn-pink" id="btn-tour-go">Open Step</button>
+        <button type="button" class="btn btn-sm btn-lav" id="btn-tour-next">Next →</button>
+        <button type="button" class="btn btn-sm btn-butter" id="btn-tour-sample">Load Sample Dataset</button>
+      </div>
+    </div>
+
+    <!-- ================= TAB 1: OVERVIEW ================= -->
+    <section id="tab-overview" class="view active">
+      <div class="card hero-card">
+        <div class="grid-2" style="align-items:center;">
+          <div>
+            <div class="eyebrow">Crayon-Sketch Neuroscience × Research Platform</div>
+            <h1 id="hero-title">Hello! I’m Mochi — Welcome to NeuroVital V7</h1>
+            <div id="mochi-hero-bubble" class="mochi-bubble mt-2 mb-3">
+              Hii! I’m <strong>Mochi</strong>! Run cognitive experiments, explore scientific papers, track sessions, and breathe gently with me!
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-lav" data-jump="cognitive">⚡ <span data-i18n="tab_cognitive">Cognitive Lab</span></button>
+              <button type="button" class="btn btn-sky" data-jump="studio">🔬 <span data-i18n="tab_studio">Research Studio</span></button>
+              <button type="button" class="btn btn-mint" id="btn-load-sample-top">Load Sample Dataset</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:center;">
+            <div id="hero-art-box" class="hero-art-frame" tabindex="0" role="button" aria-label="Tap Mochi celebration squad for sparkles">
+              <!-- Inline Squad Celebration SVG (1000116452 style) -->
+              <svg class="mochi-svg" width="400" height="225" viewBox="0 0 400 225" aria-label="Mochi celebration squad">
+                <rect width="400" height="225" fill="#121829"/>
+                <path d="M0 165 Q30 130 70 155 Q110 120 160 150 Q260 130 330 155 Q370 125 400 155 L400 225 L0 225 Z" fill="#1c2136"/>
+                <polygon points="155,34 162,48 156,50 149,37" fill="#eab308"/>
+                <polygon points="168,26 173,42 167,43 162,28" fill="#eab308"/>
+                <polygon points="256,28 261,39 273,40 264,48 267,59 256,53 245,59 248,48 239,40 251,39" fill="#eab308"/>
+                <g transform="translate(278,34)">
+                  <path d="M40 20 Q40 4 30 6 Q36 14 40 20 Z" fill="#34d399" stroke="#c4b5fd" stroke-width="1.6"/>
+                  <path d="M40 20 Q40 4 50 6 Q44 14 40 20 Z" fill="#34d399" stroke="#c4b5fd" stroke-width="1.6"/>
+                  <path d="M16 48 C4 48 4 28 18 28 C20 14 42 14 48 24 C60 22 68 34 62 46 C66 56 54 64 42 58 C34 64 16 62 16 48 Z" fill="#22273b" stroke="#c4b5fd" stroke-width="2.2"/>
+                  <circle cx="33" cy="39" r="2.2" fill="#eef0f8"/><circle cx="45" cy="39" r="2.2" fill="#eef0f8"/>
+                </g>
+                <g transform="translate(28,22)">
+                  <ellipse cx="38" cy="24" rx="10" ry="24" transform="rotate(-18 38 24)" fill="#22273b" stroke="#c4b5fd" stroke-width="2.2"/>
+                  <ellipse cx="66" cy="20" rx="10" ry="24" transform="rotate(14 66 20)" fill="#22273b" stroke="#c4b5fd" stroke-width="2.2"/>
+                  <ellipse cx="56" cy="70" rx="36" ry="30" fill="#22273b" stroke="#c4b5fd" stroke-width="2.2"/>
+                  <circle cx="46" cy="64" r="2.5" fill="#eef0f8"/><circle cx="66" cy="61" r="2.5" fill="#eef0f8"/>
+                </g>
+                <g class="mochi-body-group" transform="translate(120,42)">
+                  <path d="M84 18 C126 16 154 46 158 92 C164 118 156 142 138 152 L28 152 C10 132 6 88 22 52 C34 26 58 18 84 18 Z" fill="#2b263d" stroke="#c4b5fd" stroke-width="2.8" stroke-linejoin="round"/>
+                  <path d="M40 72 C40 50 118 50 118 84 C118 112 98 126 79 126 C56 126 40 110 40 72 Z" fill="#e2e6f0" stroke="#c4b5fd" stroke-width="2.4"/>
+                  <ellipse cx="55" cy="100" rx="8" ry="4.5" fill="#f472b6" opacity="0.75"/><ellipse cx="102" cy="100" rx="8" ry="4.5" fill="#f472b6" opacity="0.75"/>
+                  <rect x="59" y="81" width="5.5" height="12" rx="2.7" fill="#181825"/><rect x="94" y="81" width="5.5" height="12" rx="2.7" fill="#181825"/>
+                  <path d="M71 95 Q79 93 87 95 Q85 110 79 110 Q73 110 71 95 Z" fill="#fb7185" stroke="#181825" stroke-width="2"/>
+                </g>
+                <g transform="translate(274,116)">
+                  <ellipse cx="64" cy="70" rx="52" ry="52" fill="#3a405a" stroke="#c4b5fd" stroke-width="2.4"/>
+                  <ellipse cx="64" cy="84" rx="34" ry="38" fill="#d8dce8"/>
+                  <ellipse cx="65" cy="54" rx="7" ry="4.5" fill="#eab308" stroke="#181825" stroke-width="1.6"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-4 mb-3">
+        <div class="kpi"><div class="kpi-label">Research Sessions</div><div class="kpi-val" id="kpi-sess">1</div><div class="kpi-sub">Active workspace</div></div>
+        <div class="kpi"><div class="kpi-label">Cognitive Runs</div><div class="kpi-val" id="kpi-cog">0</div><div class="kpi-sub">Timestamped locally</div></div>
+        <div class="kpi"><div class="kpi-label">Physical / Wellness</div><div class="kpi-val" id="kpi-phys">0</div><div class="kpi-sub">Non-clinical logs</div></div>
+        <div class="kpi"><div class="kpi-label">Saved Recipes</div><div class="kpi-val" id="kpi-meal">0</div><div class="kpi-sub">8 world cuisines</div></div>
+      </div>
+
+      <div class="grid-3">
+        <button type="button" class="launch-card" data-jump="cognitive"><span class="pill pill-lav mb-2">5 Experiments</span><h3>Cognitive Lab</h3><p class="sub">Reaction Speed, Focus/Stroop, Memory Span, Pattern Recall &amp; Rhythm Tapping with methodology drawers.</p></button>
+        <button type="button" class="launch-card" data-jump="studio"><span class="pill pill-sky mb-2">NEW in V7</span><h3>Neuro Research Studio</h3><p class="sub">Create sessions, compare repeated runs, view trend charts, export CSV/JSON &amp; print PDF reports.</p></button>
+        <button type="button" class="launch-card" data-jump="insights"><span class="pill pill-pink mb-2">Rule-Based Engine</span><h3>AI Cognitive Insights</h3><p class="sub">Transparent local pattern analysis, confounding factors &amp; limitations (non-LLM, non-diagnostic).</p></button>
+        <button type="button" class="launch-card" data-jump="physical"><span class="pill pill-mint mb-2">Safe Breathing</span><h3>Physical &amp; Sensory Lab</h3><p class="sub">Gentle 4s/6s breathing (no breath-hold timer), Tumbling-E clarity check &amp; contrast tiles.</p></button>
+        <button type="button" class="launch-card" data-jump="facial"><span class="pill pill-butter mb-2">Geometry Only</span><h3>Visual Facial Symmetry</h3><p class="sub">Local canvas pixel symmetry only, immediate Delete Image control, non-medical disclaimers.</p></button>
+        <button type="button" class="launch-card" data-jump="neurodata"><span class="pill pill-lav mb-2">Library + Stats</span><h3>Neuro &amp; Data Lab</h3><p class="sub">Mean, median, min, max, SD, histograms &amp; DOI-linked Scientific Research Library.</p></button>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: COGNITIVE LAB ================= -->
+    <section id="tab-cognitive" class="view">
+      <div class="row between mb-3">
+        <div>
+          <div class="eyebrow">Educational Experiments — Not Clinical Assessments</div>
+          <h1>Cognitive Lab</h1>
+        </div>
+        <div class="row">
+          <span class="pill pill-sky" id="cog-active-session-pill">Session: Baseline</span>
+          <button type="button" class="btn btn-sm" id="btn-cog-csv">Export CSV</button>
+          <button type="button" class="btn btn-sm" id="btn-cog-json">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="cog-cards-grid" class="grid-2 mb-3"></div>
+
+      <div id="cog-stage" class="card hidden">
+        <div class="row between mb-2">
+          <h2 id="cog-stage-title" style="margin:0;">Experiment</h2>
+          <button type="button" class="btn btn-sm btn-rose" id="btn-cog-stop">Cancel</button>
+        </div>
+        <div id="cog-stage-body" class="stage-box"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: NEURO RESEARCH STUDIO ================= -->
+    <section id="tab-studio" class="view">
+      <div class="row between mb-3">
+        <div>
+          <div class="eyebrow">Dedicated Research Workspace</div>
+          <h1>Neuro Research Studio</h1>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-sm btn-butter" id="btn-studio-report">Generate Report</button>
+          <button type="button" class="btn btn-sm btn-mint" id="btn-studio-sample">Load Sample Data</button>
+        </div>
+      </div>
+
+      <div class="distinction-bar">
+        <strong>Scientific Distinction:</strong> Records created here are <strong>personal experimental observations</strong> collected in a browser, distinct from peer-reviewed clinical findings.
+      </div>
+
+      <div class="grid-2 mb-3">
+        <div class="card" style="margin:0;">
+          <h2>Create or Switch Research Session</h2>
+          <div class="row mb-2">
+            <input id="new-session-name" class="input" type="text" placeholder="e.g., Morning Focus Baseline" style="flex:1;" />
+            <button type="button" class="btn btn-lav" id="btn-create-session">Create Session</button>
+          </div>
+          <label class="field-label" for="active-session-select">Active Session</label>
+          <select id="active-session-select" class="select mb-2"></select>
+          <div class="row">
+            <button type="button" class="btn btn-sm btn-sky" id="btn-studio-csv">Export Active CSV</button>
+            <button type="button" class="btn btn-sm" id="btn-studio-json">Export Active JSON</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0;">
+          <h2>Active Session Summary</h2>
+          <div id="studio-summary" class="sub">No runs in this session yet.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between mb-2">
+          <h2 style="margin:0;">Multi-Session Trend &amp; Comparison</h2>
+          <div class="row">
+            <select id="cmp-sess-a" class="select" style="width:auto;"></select>
+            <span class="sub">vs</span>
+            <select id="cmp-sess-b" class="select" style="width:auto;"></select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="chart-box" id="studio-trend-chart"></div>
+          <div id="studio-compare-box" class="subcard sub">Select two sessions to compare averages.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: AI COGNITIVE INSIGHTS ================= -->
+    <section id="tab-insights" class="view">
+      <div class="eyebrow">Transparent Local Rule-Based Analysis Engine</div>
+      <h1>AI Cognitive Insights</h1>
+      <div class="safety-bar">
+        <strong>Transparency Disclosure:</strong> Deterministic, local rule-based JavaScript engine. <strong>NOT an LLM or clinical/psychological diagnostic tool.</strong>
+      </div>
+      <div class="row mb-3">
+        <button type="button" class="btn btn-lav" id="btn-run-insights">Refresh Local Analysis</button>
+        <button type="button" class="btn btn-mint" id="btn-insights-sample">Load Sample Dataset</button>
+      </div>
+      <div id="insights-output" class="grid-2"></div>
+    </section>
+
+    <!-- ================= TAB 5: PHYSICAL & SENSORY LAB ================= -->
+    <section id="tab-physical" class="view">
+      <div class="eyebrow">Safe Wellness &amp; Non-Clinical Checks</div>
+      <h1>Physical &amp; Sensory Lab</h1>
+
+      <div class="grid-2">
+        <!-- Safe Breathing-Awareness Module (NO breath-hold timer) -->
+        <div class="card" style="margin:0;">
+          <div class="row between mb-2">
+            <h2 style="margin:0;">Safe Breathing-Awareness</h2>
+            <span class="pill pill-mint">No Breath-Holding</span>
+          </div>
+          <p class="sub mb-2">Gentle 4s inhale / 6s exhale wellness activity — not medical treatment.</p>
+          <div class="stage-box mb-2">
+            <div id="b-circle" class="breath-circle">
+              <div id="b-phase" style="font-weight:800;">Ready</div>
+              <div id="b-sec" class="mono" style="font-size:26px;font-weight:900;color:var(--sky);">—</div>
+            </div>
+            <div class="row mb-2" style="justify-content:center;">
+              <select id="b-duration" class="select" style="width:auto;">
+                <option value="60">1 min</option>
+                <option value="180">3 min</option>
+                <option value="300">5 min</option>
+              </select>
+              <button type="button" class="btn btn-mint btn-sm" id="btn-b-start">Start</button>
+              <button type="button" class="btn btn-rose btn-sm" id="btn-b-stop">Stop</button>
+            </div>
+            <div id="b-rem-status" class="mono sub" style="font-size:11.5px;">Session timer: ready</div>
+          </div>
+
+          <div class="subcard mb-2">
+            <label class="field-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="b-reminder-toggle" />
+              <span>Optional gentle 20-min reminder (while tab is open)</span>
+            </label>
+          </div>
+
+          <div class="subcard">
+            <h3 style="margin-bottom:6px;">Before &amp; After Subjective Stress Check-In</h3>
+            <label class="field-label">Before: <span id="s-bef-v" class="mono">6</span>/10</label>
+            <input id="s-bef" type="range" min="1" max="10" value="6" style="width:100%;accent-color:var(--pink);margin-bottom:6px;" />
+            <label class="field-label">After: <span id="s-aft-v" class="mono">3</span>/10</label>
+            <input id="s-aft" type="range" min="1" max="10" value="3" style="width:100%;accent-color:var(--mint);margin-bottom:8px;" />
+            <button type="button" class="btn btn-pink btn-sm btn-block" id="btn-save-calm">Save Subjective Check-In</button>
+          </div>
+        </div>
+
+        <!-- Tumbling-E Eyesight & Contrast -->
+        <div class="card" style="margin:0;">
+          <h2>Tumbling-E Eyesight Clarity Check</h2>
+          <p class="sub mb-2">Non-clinical demo only. Distance &amp; screen brightness affect results.</p>
+          <div class="stage-box mb-3">
+            <div class="mono sub mb-2" id="eye-lbl">Level 1 / 6</div>
+            <svg width="82" height="82" viewBox="0 0 100 100" aria-label="Tumbling E direction chart"><g id="eye-g"><rect x="20" y="20" width="14" height="60" fill="#c4b5fd"/><rect x="20" y="20" width="60" height="12" fill="#c4b5fd"/><rect x="20" y="44" width="52" height="12" fill="#c4b5fd"/><rect x="20" y="68" width="60" height="12" fill="#c4b5fd"/></g></svg>
+            <div class="grid-4 mt-2">
+              <button type="button" class="btn btn-sm" data-eye="UP">↑</button>
+              <button type="button" class="btn btn-sm" data-eye="DOWN">↓</button>
+              <button type="button" class="btn btn-sm" data-eye="LEFT">←</button>
+              <button type="button" class="btn btn-sm" data-eye="RIGHT">→</button>
+            </div>
+            <div id="eye-fb" class="sub mt-2"></div>
+          </div>
+
+          <div class="subcard">
+            <div class="row between mb-2"><strong style="font-size:12.5px;">Contrast Sensitivity Check</strong><span id="con-lbl" class="mono sub">Round 1</span></div>
+            <div id="con-grid" class="contrast-grid"></div>
+            <div id="con-fb" class="sub" style="text-align:center;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 6: VISUAL FACIAL SYMMETRY EXPERIMENT ================= -->
+    <section id="tab-facial" class="view">
+      <div class="eyebrow">Local-Only Geometry Demonstration</div>
+      <h1>Visual Facial Symmetry Experiment</h1>
+      <div class="safety-bar">
+        <strong>Non-Medical Disclaimer:</strong> Computes local left-right pixel luminance symmetry only. Does NOT measure fatigue, health, intelligence, or personality.
+      </div>
+      <div class="grid-2">
+        <div class="card" style="margin:0;">
+          <div class="row mb-2">
+            <label class="btn btn-lav btn-sm" style="cursor:pointer;">Upload Photo<input id="face-input" type="file" accept="image/*" style="display:none;" /></label>
+            <button type="button" class="btn btn-sm" id="btn-face-demo">Guide Oval</button>
+            <button type="button" class="btn btn-sm btn-rose" id="btn-face-delete">Delete Image</button>
+          </div>
+          <div class="stage-box">
+            <canvas id="face-canvas" width="300" height="300" style="width:100%;max-width:290px;height:auto;border-radius:14px;background:#0e101a;border:1.5px solid var(--border);"></canvas>
+          </div>
+          <div id="face-status" class="sub mt-2" style="text-align:center;">No image loaded.</div>
+        </div>
+        <div class="card" style="margin:0;">
+          <h2>Measured vs. Not Measured</h2>
+          <div class="grid-2 mb-3">
+            <div class="kpi"><div class="kpi-label">Luminance Symmetry</div><div class="kpi-val" id="f-sym">—</div><div class="kpi-sub">Pixel mirror estimate</div></div>
+            <div class="kpi"><div class="kpi-label">Guide Ratio</div><div class="kpi-val" id="f-ratio">—</div><div class="kpi-sub">W/H frame</div></div>
+          </div>
+          <p class="sub mb-3"><strong>Measured:</strong> Centered grayscale pixel symmetry.<br/><strong>Not Measured:</strong> Fatigue, sleep, health, mood, IQ, or clinical traits.</p>
+          <button type="button" class="btn btn-pink btn-block" id="btn-save-face">Save Geometry Log</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 7: NEURO-NUTRITION ================= -->
+    <section id="tab-nutrition" class="view">
+      <div class="eyebrow">16 Healthy Recipes · 8 World Cuisines</div>
+      <h1>Neuro-Nutrition Lab</h1>
+      <div class="card">
+        <div class="grid-3">
+          <select id="n-cuisine" class="select">
+            <option value="ALL">All 8 Cuisines</option>
+            <option value="Indian">Indian</option>
+            <option value="Korean">Korean</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Chinese">Chinese</option>
+            <option value="Pan-Asian">Pan-Asian</option>
+            <option value="American">American</option>
+            <option value="Italian">Italian</option>
+            <option value="Spanish">Spanish</option>
+          </select>
+          <select id="n-goal" class="select">
+            <option value="ALL">All Goals</option>
+            <option value="Focus">Focus</option>
+            <option value="Calm">Calm</option>
+            <option value="Energy">Energy</option>
+            <option value="Eyes">Eyes</option>
+          </select>
+          <div class="mono sub" id="n-count" style="display:flex;align-items:center;font-weight:700;">16 recipes</div>
+        </div>
+      </div>
+      <div id="n-grid" class="grid-2"></div>
+    </section>
+
+    <!-- ================= TAB 8: NEURO & DATA LAB ================= -->
+    <section id="tab-neurodata" class="view">
+      <div class="row between mb-3">
+        <div>
+          <div class="eyebrow">Statistics, Histograms &amp; Scientific Library</div>
+          <h1>Neuro &amp; Data Lab</h1>
+        </div>
+        <div class="row">
+          <label class="btn btn-sky btn-sm" style="cursor:pointer;">Upload CSV<input id="csv-in" type="file" accept=".csv,text/csv" style="display:none;" /></label>
+          <button type="button" class="btn btn-butter btn-sm" id="btn-csv-demo">Load Sample CSV</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Descriptive Statistics</h2>
+        <div class="grid-4 mb-2">
+          <div class="kpi"><div class="kpi-label">Mean</div><div class="kpi-val" id="st-mean">—</div><div class="kpi-sub">Average</div></div>
+          <div class="kpi"><div class="kpi-label">Median</div><div class="kpi-val" id="st-med">—</div><div class="kpi-sub">Middle</div></div>
+          <div class="kpi"><div class="kpi-label">Min / Max</div><div class="kpi-val" id="st-minmax">—</div><div class="kpi-sub">Range</div></div>
+          <div class="kpi"><div class="kpi-label">Std Dev (SD)</div><div class="kpi-val" id="st-sd">—</div><div class="kpi-sub">Spread</div></div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-3">
+        <div class="card" style="margin:0;"><h3>Reaction-Time Histogram</h3><div class="chart-box" id="chart-hist"></div></div>
+        <div class="card" style="margin:0;"><h3>Accuracy Percentage</h3><div class="chart-box" id="chart-acc"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="row between mb-2">
+          <h2 style="margin:0;">Scientific Research Library</h2>
+          <select id="lib-filter" class="select" style="width:auto;">
+            <option value="ALL">All</option>
+            <option value="Established Finding">Established Finding</option>
+            <option value="Emerging Research">Emerging Research</option>
+          </select>
+        </div>
+        <div id="lib-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 9: WORKSPACE & PRIVACY ================= -->
+    <section id="tab-workspace" class="view">
+      <div class="row between mb-3">
+        <div>
+          <div class="eyebrow">Unencrypted Browser localStorage</div>
+          <h1>Workspace &amp; Privacy</h1>
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-butter btn-sm" id="btn-ws-report">Report Generator</button>
+          <button type="button" class="btn btn-sky btn-sm" id="btn-ws-backup">Export JSON</button>
+          <label class="btn btn-mint btn-sm" style="cursor:pointer;">Restore JSON<input id="ws-restore-in" type="file" accept="application/json,.json" style="display:none;" /></label>
+          <button type="button" class="btn btn-rose btn-sm" id="btn-ws-reset">Reset All</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between mb-2"><strong>Storage Usage</strong><span class="mono sub" id="storage-text">0 KB</span></div>
+        <div class="storage-bar"><div id="storage-fill" class="storage-fill" style="width:1%;"></div></div>
+      </div>
+
+      <div class="card">
+        <h2>Custom Mochi PNG Uploaders (Stored in localStorage)</h2>
+        <div class="row">
+          <label class="btn btn-sm btn-lav" style="cursor:pointer;">Dock Mochi PNG<input id="custom-dock-png" type="file" accept="image/*" style="display:none;" /></label>
+          <label class="btn btn-sm btn-pink" style="cursor:pointer;">Hero Squad PNG<input id="custom-hero-png" type="file" accept="image/*" style="display:none;" /></label>
+          <button type="button" class="btn btn-sm" id="btn-clear-custom-png">Reset SVGs</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="margin:0;">
+          <div class="row between mb-2">
+            <h2 style="margin:0;">Saved Experiment Runs</h2>
+            <input id="ws-search" class="input" type="search" placeholder="Search..." style="width:150px;padding:5px 9px;" />
+          </div>
+          <div class="table-wrap" id="ws-logs"></div>
+        </div>
+        <div class="card" style="margin:0;">
+          <h2>Saved Meals</h2>
+          <div id="ws-meals" class="sub">No recipes saved yet.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom-Right Interactive Mochi Dock (Guaranteed z-index: 9999) -->
+  <div id="mochi-dock" class="mochi-dock" aria-live="polite">
+    <div id="mochi-dock-bubble" class="mochi-dock-bubble" role="button" tabindex="0">Hii! Tap Mochi for sparkles!</div>
+    <button type="button" id="mochi-dock-btn" class="mochi-dock-btn" aria-label="Tap Mochi companion">
+      <div id="mochi-dock-box" style="width:100%;height:100%;">
+        <svg class="mochi-svg" width="240" height="240" viewBox="0 0 240 240" aria-label="Mochi mascot">
+          <rect width="240" height="240" fill="#14192b"/>
+          <path d="M0 198 Q60 186 120 198 T240 194 L240 240 L0 240 Z" fill="#1f2438"/>
+          <g class="mochi-body-group">
+            <polygon points="36,68 60,84 52,96 28,82" fill="#eab308"/>
+            <polygon points="56,36 72,62 60,68 44,44" fill="#eab308"/>
+            <path d="M112 56 Q100 36 88 42" fill="none" stroke="#c4b5fd" stroke-width="6" stroke-linecap="round"/>
+            <path d="M120 54 Q124 30 108 28" fill="none" stroke="#c4b5fd" stroke-width="6" stroke-linecap="round"/>
+            <ellipse cx="88" cy="188" rx="20" ry="15" fill="#d8dce8" stroke="#c4b5fd" stroke-width="5"/>
+            <ellipse cx="152" cy="188" rx="20" ry="15" fill="#d8dce8" stroke="#c4b5fd" stroke-width="5"/>
+            <path d="M120 54 C172 54 202 88 200 132 C198 168 168 186 120 186 C72 186 42 168 40 132 C38 88 68 54 120 54 Z" fill="#e2e6f0" stroke="#c4b5fd" stroke-width="6" stroke-linejoin="round"/>
+            <g stroke="#f472b6" stroke-width="4.5" stroke-linecap="round">
+              <line x1="68" y1="136" x2="72" y2="124"/><line x1="78" y1="138" x2="82" y2="126"/><line x1="88" y1="138" x2="92" y2="126"/>
+              <line x1="150" y1="138" x2="154" y2="126"/><line x1="160" y1="138" x2="164" y2="126"/><line x1="170" y1="136" x2="174" y2="124"/>
+            </g>
+            <g class="mochi-eyes">
+              <rect x="92" y="104" width="10" height="20" rx="5" fill="#181825"/>
+              <rect x="138" y="104" width="10" height="20" rx="5" fill="#181825"/>
+            </g>
+            <path d="M106 128 Q120 124 134 128 Q130 152 120 152 Q110 152 106 128 Z" fill="#fb7185" stroke="#181825" stroke-width="4.4" stroke-linejoin="round"/>
+          </g>
+        </svg>
+      </div>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const KEY = 'neurovital_v7_dark_crayon';
+      const defaultState = () => ({
+        sessions: [{ id: 's_default', name: 'Baseline Session', created: new Date().toLocaleString() }],
+        activeSessionId: 's_default',
+        cog: [],
+        phys: [],
+        calm: [],
+        meals: [],
+        dockPng: '',
+        heroPng: ''
+      });
+
+      let state = defaultState();
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && Array.isArray(p.sessions) && p.sessions.length) state = Object.assign(defaultState(), p);
+        }
+      } catch (e) {}
+
+      let curLang = 'en';
+      let curTab = 'overview';
+      let customCsvNums = [];
+
+      const LANG = {
+        en: { priv_btn: 'Privacy', tour_btn: 'Demo Tour', snap_btn: 'Snapshot', tab_overview: 'Overview', tab_cognitive: 'Cognitive Lab', tab_studio: 'Research Studio', tab_insights: 'AI Insights', tab_physical: 'Physical & Sensory', tab_facial: 'Facial Symmetry', tab_nutrition: 'Neuro-Nutrition', tab_neurodata: 'Neuro & Data Lab', tab_workspace: 'Workspace', safety_t: 'Educational Research Notice:', safety_b: 'Educational experiments & wellness tools only — NOT clinical diagnosis. Data stays locally in unencrypted localStorage.', hero: 'Hello! I’m Mochi — Welcome to NeuroVital V7', boops: ['Boop! Butterflies & hearts! 🦋💗', 'Gentle breath & hydrate! 💧', 'Research made cozy! ✨'] },
+        ta: { priv_btn: 'தனியுரிமை', tour_btn: 'டெமோ', snap_btn: 'அட்டை', tab_overview: 'முகப்பு', tab_cognitive: 'அறிவாற்றல்', tab_studio: 'ஆராய்ச்சி', tab_insights: 'நுண்ணறிவு', tab_physical: 'உடல் & மூச்சு', tab_facial: 'முக சமச்சீர்', tab_nutrition: 'ஊட்டச்சத்து', tab_neurodata: 'நரம்பியல்', tab_workspace: 'பணியிடம்', safety_t: 'கல்வி அறிவிப்பு:', safety_b: 'மருத்துவ நோய் கண்டறிதல் அல்ல. தரவு localStorage-இல் உள்ளது.', hero: 'வணக்கம்! நான் மோச்சி — NeuroVital V7', boops: ['பூப்! 🦋💗', 'தண்ணீர் குடிங்க! 💧'] },
+        kn: { priv_btn: 'ಗೌಪ್ಯತೆ', tour_btn: 'ಡೆಮೊ', snap_btn: 'ಕಾರ್ಡ್', tab_overview: 'ಅವಲೋಕನ', tab_cognitive: 'ಅರಿವಿನ', tab_studio: 'ಸಂಶೋಧನೆ', tab_insights: 'ಒಳನೋಟ', tab_physical: 'ದೈಹಿಕ', tab_facial: 'ಮುಖ ಸಮ್ಮಿತಿ', tab_nutrition: 'ಆಹಾರ', tab_neurodata: 'ನರವಿಜ್ಞಾನ', tab_workspace: 'ಕಾರ್ಯಸ್ಥಳ', safety_t: 'ಸೂಚನೆ:', safety_b: 'ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವಲ್ಲ. ಡೇಟಾ localStorage ನಲ್ಲಿದೆ.', hero: 'ನಮಸ್ಕಾರ! ನಾನು ಮೋಚಿ — NeuroVital V7', boops: ['ಬೂಪ್! 🦋💗', 'ನೀರು ಕುಡಿಯಿರಿ! 💧'] },
+        hi: { priv_btn: 'गोपनीयता', tour_btn: 'डेमो', snap_btn: 'कार्ड', tab_overview: 'होम', tab_cognitive: 'संज्ञानात्मक', tab_studio: 'स्टूडियो', tab_insights: 'इनसाइट्स', tab_physical: 'शारीरिक', tab_facial: 'सममिति', tab_nutrition: 'पोषण', tab_neurodata: 'डेटा लैब', tab_workspace: 'वर्कस्पेस', safety_t: 'सूचना:', safety_b: 'चिकित्सीय निदान नहीं। डेटा localStorage में रहता है।', hero: 'नमस्ते! मैं मोची हूँ — NeuroVital V7', boops: ['बूप! 🦋💗', 'पानी पी लेना! 💧'] },
+        ja: { priv_btn: 'プライバシー', tour_btn: 'デモ', snap_btn: 'カード', tab_overview: '概要', tab_cognitive: '認知ラボ', tab_studio: '研究', tab_insights: '分析', tab_physical: '呼吸・感覚', tab_facial: '対称性', tab_nutrition: '栄養', tab_neurodata: 'データ', tab_workspace: '管理', safety_t: '注意:', safety_b: '医療診断ではありません。localStorageに保存されます。', hero: 'こんにちは！もちだよ — NeuroVital V7', boops: ['ぷにっ！🦋💗', 'お水飲もうね！💧'] },
+        es: { priv_btn: 'Privacidad', tour_btn: 'Tour', snap_btn: 'Tarjeta', tab_overview: 'Inicio', tab_cognitive: 'Cognitivo', tab_studio: 'Estudio', tab_insights: 'Análisis', tab_physical: 'Físico', tab_facial: 'Simetría', tab_nutrition: 'Nutrición', tab_neurodata: 'Datos', tab_workspace: 'Espacio', safety_t: 'Aviso:', safety_b: 'No es diagnóstico médico. Datos en localStorage local.', hero: '¡Hola! Soy Mochi — NeuroVital V7', boops: ['¡Boop! 🦋💗', '¡Toma agua! 💧'] },
+        ko: { priv_btn: '보안', tour_btn: '투어', snap_btn: '카드', tab_overview: '개요', tab_cognitive: '인지', tab_studio: '연구', tab_insights: '인사이트', tab_physical: '신체·호흡', tab_facial: '대칭', tab_nutrition: '영양', tab_neurodata: '데이터', tab_workspace: '관리', safety_t: '안내:', safety_b: '의료 진단이 아닙니다. localStorage에 저장됩니다.', hero: '안녕! 난 모치야 — NeuroVital V7', boops: ['톡! 🦋💗', '물 마셔! 💧'] }
+      };
+
+      const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      const uid = p => p + '_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+      const getSessionName = id => (state.sessions.find(s => s.id === id) || {}).name || 'Baseline';
+      function toast(msg) {
+        const box = document.getElementById('toast-box');
+        const el = document.createElement('div');
+        el.className = 'toast'; el.textContent = msg; box.appendChild(el);
+        setTimeout(() => el.remove(), 2500);
+      }
+      function dl(name, txt, mime) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([txt], { type: mime }));
+        a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }
+      function save() {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Storage limit reached.'); }
+        updateKPIs(); updateStorageMeter();
+      }
+
+      // Ambient Butterflies & Hearts
+      function buildAmbient() {
+        const layer = document.getElementById('ambient-layer');
+        const colors = ['#c4b5fd', '#f472b6', '#38bdf8', '#34d399'];
+        for (let i = 0; i < 10; i++) {
+          const isBf = i % 2 === 0;
+          const d = document.createElement('div');
+          d.className = 'ambient-item ' + (isBf ? 'bf' : 'ht');
+          d.style.left = ((i * 10) + 4) + '%';
+          d.style.animationDuration = (15 + (i % 5) * 3) + 's';
+          d.style.animationDelay = -(i * 2.1) + 's';
+          const c = colors[i % colors.length];
+          d.innerHTML = isBf
+            ? '<svg viewBox="0 0 32 32"><path fill="' + c + '" d="M16 15 C10 6 2 8 4 16 C5 20 11 20 15 18 C11 22 7 27 11 29 C14 30 16 24 16 18 C16 24 18 30 21 29 C25 27 21 22 17 18 C21 20 27 20 28 16 C30 8 22 6 16 15 Z"/></svg>'
+            : '<svg viewBox="0 0 24 24"><path fill="' + c + '" d="M12 21s-7-4.4-9.5-8.6C.6 9.1 2.7 5 6.6 5c2.2 0 4.1 1.1 5.4 2.8C13.3 6.1 15.2 5 17.4 5c3.9 0 6 4.1 4.1 7.4C19 16.6 12 21 12 21z"/></svg>';
+          layer.appendChild(d);
+        }
+      }
+      function burstParticles(x, y) {
+        const glyphs = ['🦋', '💗', '✨', '💜'];
+        for (let i = 0; i < 7; i++) {
+          const el = document.createElement('div');
+          el.className = 'boop-particle';
+          el.textContent = glyphs[i % glyphs.length];
+          el.style.left = x + 'px'; el.style.top = y + 'px';
+          el.style.setProperty('--dx', ((Math.random() - 0.5) * 110) + 'px');
+          el.style.setProperty('--dy', (-35 - Math.random() * 65) + 'px');
+          el.style.setProperty('--rot', ((Math.random() - 0.5) * 55) + 'deg');
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 980);
+        }
+      }
+
+      function applyLang(code) {
+        curLang = LANG[code] ? code : 'en';
+        const d = LANG[curLang];
+        document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; });
+        document.getElementById('i18n-safety-title').textContent = d.safety_t;
+        document.getElementById('i18n-safety-body').textContent = d.safety_b;
+        document.getElementById('hero-title').textContent = d.hero;
+      }
+      document.getElementById('lang-select').addEventListener('change', e => applyLang(e.target.value));
+
+      function renderCustomArt() {
+        if (state.dockPng) document.getElementById('mochi-dock-box').innerHTML = '<img src="' + state.dockPng + '" alt="Custom Mochi"/>';
+        if (state.heroPng) document.getElementById('hero-art-box').innerHTML = '<img src="' + state.heroPng + '" alt="Custom Hero Squad"/>';
+      }
+      function boopMochi(ev) {
+        const list = LANG[curLang].boops;
+        const msg = list[Math.floor(Math.random() * list.length)];
+        const b = document.getElementById('mochi-dock-bubble');
+        b.textContent = msg; b.classList.remove('collapsed');
+        document.querySelectorAll('.mochi-svg').forEach(s => { s.classList.remove('squish'); void s.offsetWidth; s.classList.add('squish'); });
+        burstParticles(ev && ev.clientX ? ev.clientX : window.innerWidth - 54, ev && ev.clientY ? ev.clientY : window.innerHeight - 60);
+      }
+      document.getElementById('mochi-dock-btn').addEventListener('click', boopMochi);
+      document.getElementById('hero-art-box').addEventListener('click', boopMochi);
+      document.getElementById('mochi-dock-bubble').addEventListener('click', () => document.getElementById('mochi-dock-bubble').classList.add('collapsed'));
+
+      function bindPng(id, field) {
+        document.getElementById(id).addEventListener('change', e => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = ev => { state[field] = ev.target.result; save(); renderCustomArt(); toast('Saved custom PNG to localStorage.'); };
+          r.readAsDataURL(f);
+        });
+      }
+      bindPng('custom-dock-png', 'dockPng');
+      bindPng('custom-hero-png', 'heroPng');
+      document.getElementById('btn-clear-custom-png').addEventListener('click', () => { state.dockPng = ''; state.heroPng = ''; save(); location.reload(); });
+
+      // Navigation
+      function switchTab(id) {
+        curTab = id;
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        const el = document.getElementById('tab-' + id); if (el) el.classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === id));
+        if (id === 'studio') renderStudio();
+        if (id === 'insights') renderInsights();
+        if (id === 'neurodata') { renderStats(); renderLibrary(); }
+        if (id === 'nutrition') renderRecipes();
+        if (id === 'workspace') renderWorkspace();
+        window.scrollTo(0, 0);
+      }
+      document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+      document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-jump'))));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); });
+
+      // KPIs & Storage
+      function updateKPIs() {
+        document.getElementById('kpi-sess').textContent = state.sessions.length;
+        document.getElementById('kpi-cog').textContent = state.cog.length;
+        document.getElementById('kpi-phys').textContent = state.phys.length + state.calm.length;
+        document.getElementById('kpi-meal').textContent = state.meals.length;
+        document.getElementById('cog-active-session-pill').textContent = 'Session: ' + getSessionName(state.activeSessionId);
+      }
+      function updateStorageMeter() {
+        let bytes = 0; try { bytes = (localStorage.getItem(KEY) || '').length * 2; } catch (e) {}
+        document.getElementById('storage-text').textContent = (bytes / 1024).toFixed(1) + ' KB / ~5120 KB (unencrypted)';
+        document.getElementById('storage-fill').style.width = Math.min(100, Math.max(1, (bytes / (5 * 1024 * 1024)) * 100)).toFixed(1) + '%';
+      }
+
+      // Sample Dataset
+      function loadSampleDataset() {
+        const s1 = { id: 's_a', name: 'Sample: Morning', created: '2026-12-28 08:30' };
+        const s2 = { id: 's_b', name: 'Sample: Afternoon', created: '2026-12-29 14:15' };
+        if (!state.sessions.some(s => s.id === s1.id)) state.sessions.push(s1);
+        if (!state.sessions.some(s => s.id === s2.id)) state.sessions.push(s2);
+        const rows = [
+          { id: 'r_a1', sessionId: s1.id, kind: 'Speed', ts: '2026-12-28 08:31', rtMs: 284, val: '284 ms' },
+          { id: 'r_a2', sessionId: s1.id, kind: 'Focus/Stroop', ts: '2026-12-28 08:33', accPct: 88, val: '88% acc' },
+          { id: 'r_a3', sessionId: s1.id, kind: 'Memory Span', ts: '2026-12-28 08:35', level: 5, val: '5 digits' },
+          { id: 'r_b1', sessionId: s2.id, kind: 'Speed', ts: '2026-12-29 14:16', rtMs: 246, val: '246 ms' },
+          { id: 'r_b2', sessionId: s2.id, kind: 'Focus/Stroop', ts: '2026-12-29 14:18', accPct: 95, val: '95% acc' },
+          { id: 'r_b3', sessionId: s2.id, kind: 'Memory Span', ts: '2026-12-29 14:20', level: 6, val: '6 digits' }
+        ];
+        rows.forEach(x => { if (!state.cog.some(c => c.id === x.id)) state.cog.unshift(x); });
+        state.activeSessionId = s2.id; save();
+        if (curTab === 'studio') renderStudio();
+        if (curTab === 'insights') renderInsights();
+        if (curTab === 'neurodata') renderStats();
+        if (curTab === 'workspace') renderWorkspace();
+        toast('Loaded sample research dataset!');
+      }
+      ['btn-load-sample-top', 'btn-studio-sample', 'btn-insights-sample', 'btn-tour-sample'].forEach(id => document.getElementById(id).addEventListener('click', loadSampleDataset));
+
+      // Modals & Demo Tour
+      const privM = document.getElementById('privacy-modal');
+      document.getElementById('btn-open-privacy').addEventListener('click', () => {
+        let bytes = 0; try { bytes = (localStorage.getItem(KEY) || '').length * 2; } catch (e) {}
+        document.getElementById('privacy-stats').textContent = 'localStorage: ' + (bytes / 1024).toFixed(2) + ' KB (unencrypted) · Cloud uploads: 0 · External scripts: 0';
+        privM.classList.add('open');
+      });
+      document.getElementById('btn-close-privacy').addEventListener('click', () => privM.classList.remove('open'));
+      document.getElementById('btn-ok-privacy').addEventListener('click', () => privM.classList.remove('open'));
+
+      const TOUR = [
+        { t: '1. Overview & Privacy', d: 'Meet Mochi & inspect honest on-device storage disclosure.', tab: 'overview' },
+        { t: '2. Cognitive Lab', d: '5 timed experiments with methodology & citations.', tab: 'cognitive' },
+        { t: '3. Research Studio', d: 'Create sessions, compare runs, export CSV/JSON & PDF reports.', tab: 'studio' },
+        { t: '4. AI Cognitive Insights', d: 'Transparent local rule-based analysis with limitations.', tab: 'insights' },
+        { t: '5. Neuro & Data Lab', d: 'Descriptive statistics, histograms & DOI-linked papers.', tab: 'neurodata' }
+      ];
+      let tIdx = 0;
+      const showTour = () => { document.getElementById('tour-pill').textContent = 'STEP ' + (tIdx + 1) + ' / 5'; document.getElementById('tour-title').textContent = TOUR[tIdx].t; document.getElementById('tour-desc').textContent = TOUR[tIdx].d; };
+      document.getElementById('btn-start-tour').addEventListener('click', () => { tIdx = 0; document.getElementById('tour-banner').classList.remove('hidden'); showTour(); });
+      document.getElementById('btn-tour-close').addEventListener('click', () => document.getElementById('tour-banner').classList.add('hidden'));
+      document.getElementById('btn-tour-prev').addEventListener('click', () => { if (tIdx > 0) { tIdx--; showTour(); } });
+      document.getElementById('btn-tour-next').addEventListener('click', () => { if (tIdx < 4) { tIdx++; showTour(); } else document.getElementById('tour-banner').classList.add('hidden'); });
+      document.getElementById('btn-tour-go').addEventListener('click', () => switchTab(TOUR[tIdx].tab));
+
+      const snapM = document.getElementById('snapshot-modal');
+      document.getElementById('btn-open-snapshot').addEventListener('click', () => {
+        document.getElementById('snapshot-preview').innerHTML = '<div class="mono" style="font-size:12px;">Sessions: <strong>' + state.sessions.length + '</strong> · Runs: <strong>' + state.cog.length + '</strong> · Meals: <strong>' + state.meals.length + '</strong></div>';
+        snapM.classList.add('open');
+      });
+      document.getElementById('btn-close-snapshot').addEventListener('click', () => snapM.classList.remove('open'));
+      document.getElementById('btn-download-snapshot').addEventListener('click', () => {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="190"><rect width="500" height="190" rx="16" fill="#11131d" stroke="#c4b5fd" stroke-width="3"/><text x="22" y="46" fill="#c4b5fd" font-family="sans-serif" font-size="14" font-weight="800">NEUROVITAL V7 SNAPSHOT</text><text x="22" y="92" fill="#eef0f8" font-family="monospace" font-size="15">Sessions: ' + state.sessions.length + ' | Runs: ' + state.cog.length + '</text><text x="22" y="142" fill="#a3aac4" font-family="sans-serif" font-size="12">Educational experiment only — not clinical diagnosis.</text></svg>';
+        dl('neurovital_v7_snapshot.svg', svg, 'image/svg+xml'); toast('Downloaded SVG card!');
+      });
+      document.getElementById('btn-copy-snapshot').addEventListener('click', () => {
+        const ta = document.createElement('textarea');
+        ta.value = 'NeuroVital V7 | Sessions: ' + state.sessions.length + ' | Runs: ' + state.cog.length;
+        document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied summary!'); } catch (e) {} ta.remove();
+      });
+
+      // Cognitive Lab (5 Experiments + Methodology Drawers)
+      const EXPS = [
+        { id: 'speed', btn: 'btn-sky', title: '1. Reaction Speed', desc: 'Tap when the pad turns sky-blue (5 trials).', obj: 'Measure simple visual-motor latency.', proc: '5 randomized waits + tap.', score: 'Mean ms.', lim: 'Touch/display lag.', ref: 'Posner & Petersen (1990) DOI: 10.1146/annurev.ne.13.030190.000325' },
+        { id: 'stroop', btn: 'btn-butter', title: '2. Focus / Stroop', desc: 'Tap the INK color, ignore the word (8 trials).', obj: 'Assess inhibitory control.', proc: '8 incongruent color trials.', score: 'Accuracy %.', lim: 'Small trial count.', ref: 'Stroop (1935) DOI: 10.1037/h0054651' },
+        { id: 'span', btn: 'btn-mint', title: '3. Memory Span', desc: 'Recall flashing digit sequences.', obj: 'Estimate short-term span.', proc: 'Starts at 3 digits, increments.', score: 'Max digits.', lim: 'Chunking effects.', ref: 'Miller (1956) DOI: 10.1037/h0043158' },
+        { id: 'pattern', btn: 'btn-pink', title: '4. Pattern Recall', desc: 'Repeat the 3×3 flashing tile sequence.', obj: 'Visuospatial working memory.', proc: 'Watch & tap sequence.', score: 'Level reached.', lim: 'Non-clinical.', ref: 'Baddeley (1992) DOI: 10.1126/science.1736359' },
+        { id: 'rhythm', btn: 'btn-lav', title: '5. Rhythm Tapping', desc: '10-second steady tapping cadence test.', obj: 'Motor pacing consistency.', proc: 'Tap steadily for 10s.', score: 'Taps/sec (Hz).', lim: 'Device sampling.', ref: 'Diamond (2013) DOI: 10.1146/annurev-psych-113011-143750' }
+      ];
+      document.getElementById('cog-cards-grid').innerHTML = EXPS.map(e =>
+        '<div class="card" style="margin:0;"><span class="pill pill-butter mb-2">Educational — Non-Clinical</span><h3>' + e.title + '</h3><p class="sub mb-2">' + e.desc + '</p>' +
+        '<button type="button" class="btn ' + e.btn + ' btn-block" data-cog="' + e.id + '">Start</button>' +
+        '<details class="meth-box"><summary>Methodology &amp; Documentation ▾</summary><p><strong>Objective:</strong> ' + e.obj + '</p><p><strong>Procedure:</strong> ' + e.proc + '</p><p><strong>Scoring:</strong> ' + e.score + '</p><p><strong>Limitations:</strong> ' + e.lim + '</p><p><strong>Reference:</strong> ' + e.ref + '</p></details></div>'
+      ).join('');
+
+      let cogTimer = null;
+      const stage = document.getElementById('cog-stage'), sBody = document.getElementById('cog-stage-body');
+      document.getElementById('btn-cog-stop').addEventListener('click', () => { clearTimeout(cogTimer); stage.classList.add('hidden'); });
+      const recCog = obj => { state.cog.unshift(Object.assign({ id: uid('cog'), sessionId: state.activeSessionId, ts: new Date().toLocaleString() }, obj)); save(); };
+
+      document.querySelectorAll('[data-cog]').forEach(b => b.addEventListener('click', () => {
+        clearTimeout(cogTimer); stage.classList.remove('hidden'); stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const id = b.getAttribute('data-cog');
+        if (id === 'speed') {
+          document.getElementById('cog-stage-title').textContent = 'Reaction Speed (5 Trials)';
+          let i = 0, rts = [], t0 = 0, ready = false;
+          sBody.innerHTML = '<button type="button" id="srt-b" class="big-pad">Wait...</button>';
+          const pad = document.getElementById('srt-b');
+          const next = () => {
+            if (i >= 5) { const m = Math.round(rts.reduce((a, b) => a + b, 0) / 5); recCog({ kind: 'Speed', rtMs: m, val: m + ' ms' }); pad.className = 'big-pad ok'; pad.textContent = 'Mean: ' + m + ' ms'; return toast('Saved ' + m + ' ms!'); }
+            ready = false; pad.className = 'big-pad'; pad.textContent = 'Wait (' + (i + 1) + '/5)';
+            cogTimer = setTimeout(() => { ready = true; t0 = performance.now(); pad.className = 'big-pad go'; pad.textContent = 'TAP NOW!'; }, 900 + Math.random() * 1400);
+          };
+          pad.onclick = () => { if (!ready) { clearTimeout(cogTimer); pad.className = 'big-pad early'; pad.textContent = 'Early!'; cogTimer = setTimeout(next, 600); return; } rts.push(Math.round(performance.now() - t0)); i++; ready = false; next(); };
+          next();
+        } else if (id === 'stroop') {
+          document.getElementById('cog-stage-title').textContent = 'Focus / Stroop (8 Trials)';
+          const C = [{ n: 'PINK', h: '#ec4899' }, { n: 'BLUE', h: '#38bdf8' }, { n: 'GREEN', h: '#34d399' }, { n: 'GOLD', h: '#facc15' }];
+          let i = 0, ok = 0, ink = 'PINK';
+          sBody.innerHTML = '<div id="st-w" style="font-size:36px;font-weight:900;margin:12px 0;"></div><div class="grid-4">' + C.map(c => '<button type="button" class="btn btn-sm" style="color:' + c.h + ';" data-sc="' + c.n + '">' + c.n + '</button>').join('') + '</div>';
+          const next = () => { if (i >= 8) { const acc = Math.round((ok / 8) * 100); recCog({ kind: 'Focus/Stroop', accPct: acc, val: acc + '% acc' }); sBody.innerHTML = '<strong>Accuracy: ' + acc + '%</strong>'; return toast('Saved ' + acc + '%!'); } const w = C[Math.floor(Math.random() * 4)], c = C[Math.floor(Math.random() * 4)]; ink = c.n; const el = document.getElementById('st-w'); el.textContent = w.n; el.style.color = c.h; };
+          sBody.querySelectorAll('[data-sc]').forEach(btn => btn.onclick = () => { if (btn.getAttribute('data-sc') === ink) ok++; i++; next(); });
+          next();
+        } else if (id === 'span') {
+          document.getElementById('cog-stage-title').textContent = 'Memory Span';
+          let len = 3, seq = '';
+          const show = () => { seq = Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join(''); sBody.innerHTML = '<div class="mono" style="font-size:38px;font-weight:900;color:var(--crayon);margin:12px 0;">' + seq + '</div>'; cogTimer = setTimeout(() => { sBody.innerHTML = '<input id="sp-in" class="input mono" placeholder="Type digits"/><button type="button" id="sp-ok" class="btn btn-lav mt-2">Check</button>'; document.getElementById('sp-ok').onclick = () => { if (document.getElementById('sp-in').value.trim() === seq) { len++; show(); } else { recCog({ kind: 'Memory Span', level: len - 1, val: (len - 1) + ' digits' }); sBody.innerHTML = '<strong>Span: ' + (len - 1) + ' digits</strong>'; toast('Saved span!'); } }; }, 1300); };
+          show();
+        } else if (id === 'pattern') {
+          document.getElementById('cog-stage-title').textContent = 'Pattern Recall (3×3)';
+          let len = 3, seq = [], user = [], busy = true;
+          sBody.innerHTML = '<div id="pm-st" class="sub mb-2">Watch...</div><div id="pm-g" class="pat-grid"></div>';
+          const g = document.getElementById('pm-g');
+          for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pat-tile'; b.id = 'pm-' + i; b.onclick = () => { if (busy) return; b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 160); user.push(i); if (user[user.length - 1] !== seq[user.length - 1]) { recCog({ kind: 'Pattern Recall', level: len, val: 'Level ' + len }); busy = true; document.getElementById('pm-st').textContent = 'Level ' + len; return toast('Saved level ' + len + '!'); } if (user.length === seq.length) { len++; show(); } }; g.appendChild(b); }
+          const show = () => { busy = true; user = []; seq = Array.from({ length: len }, () => Math.floor(Math.random() * 9)); let k = 0; const step = () => { if (k < seq.length) { const t = document.getElementById('pm-' + seq[k]); t.classList.add('lit'); cogTimer = setTimeout(() => { t.classList.remove('lit'); k++; cogTimer = setTimeout(step, 180); }, 400); } else busy = false; }; cogTimer = setTimeout(step, 350); };
+          show();
+        } else {
+          document.getElementById('cog-stage-title').textContent = 'Rhythm Tapping (10s)';
+          let cnt = 0, run = false, t0 = 0;
+          sBody.innerHTML = '<button type="button" id="rh-b" class="big-pad">TAP TO START 10s</button>';
+          const b = document.getElementById('rh-b');
+          b.onclick = () => {
+            if (!run) { run = true; cnt = 1; t0 = performance.now(); b.textContent = 'KEEP TAPPING!'; setTimeout(() => { run = false; const hz = (cnt / 10).toFixed(2); recCog({ kind: 'Rhythm Tapping', val: hz + ' Hz' }); b.className = 'big-pad ok'; b.textContent = hz + ' Hz (' + cnt + ' taps)'; toast('Saved ' + hz + ' Hz!'); }, 10000); }
+            else cnt++;
+          };
+        }
+      }));
+
+      const exportCSV = (list, fn) => { dl(fn, 'session,kind,timestamp,value\n' + list.map(r => [getSessionName(r.sessionId), r.kind, r.ts, r.val].map(x => JSON.stringify(x)).join(',')).join('\n'), 'text/csv'); toast('Exported CSV!'); };
+      document.getElementById('btn-cog-csv').addEventListener('click', () => exportCSV(state.cog, 'neurovital_v7_cog.csv'));
+      document.getElementById('btn-cog-json').addEventListener('click', () => { dl('neurovital_v7_cog.json', JSON.stringify(state.cog, null, 2), 'application/json'); toast('Exported JSON!'); });
+
+      // Studio
+      function renderStudio() {
+        const opts = state.sessions.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>').join('');
+        const sel = document.getElementById('active-session-select'), ca = document.getElementById('cmp-sess-a'), cb = document.getElementById('cmp-sess-b');
+        sel.innerHTML = opts; ca.innerHTML = opts; cb.innerHTML = opts; sel.value = state.activeSessionId;
+        if (state.sessions.length > 1) { ca.value = state.sessions[0].id; cb.value = state.sessions[state.sessions.length - 1].id; }
+        const runs = state.cog.filter(c => c.sessionId === state.activeSessionId);
+        document.getElementById('studio-summary').innerHTML = runs.length ? runs.map(r => '<div><strong>' + esc(r.kind) + '</strong>: ' + esc(r.val) + ' <span class="mono" style="opacity:.7;">(' + esc(r.ts) + ')</span></div>').join('') : 'No runs in active session.';
+        renderCompare();
+      }
+      function renderCompare() {
+        const a = document.getElementById('cmp-sess-a').value, b = document.getElementById('cmp-sess-b').value;
+        const avg = (sid, fn) => { const v = state.cog.filter(c => c.sessionId === sid).map(fn).filter(x => typeof x === 'number'); return v.length ? (v.reduce((x, y) => x + y, 0) / v.length).toFixed(1) : '—'; };
+        document.getElementById('studio-compare-box').innerHTML = '<strong>' + esc(getSessionName(a)) + '</strong> vs <strong>' + esc(getSessionName(b)) + '</strong><div class="mono mt-2">Mean SRT: ' + avg(a, c => c.rtMs) + ' ms vs ' + avg(b, c => c.rtMs) + ' ms<br/>Mean Acc: ' + avg(a, c => c.accPct) + '% vs ' + avg(b, c => c.accPct) + '%</div>';
+        const pts = state.sessions.map(s => { const v = state.cog.filter(c => c.sessionId === s.id && typeof c.accPct === 'number').map(c => c.accPct); return { l: s.name.slice(0, 8), v: v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0 }; });
+        const svgPts = pts.map((p, i) => ({ x: 28 + (pts.length === 1 ? 152 : (i / (pts.length - 1)) * 304), y: 122 - (p.v / 100) * 94, p }));
+        document.getElementById('studio-trend-chart').innerHTML = '<svg viewBox="0 0 360 148">' + (svgPts.length > 1 ? '<polyline fill="none" stroke="#c4b5fd" stroke-width="3" points="' + svgPts.map(o => o.x + ',' + o.y).join(' ') + '"/>' : '') + svgPts.map(o => '<circle cx="' + o.x + '" cy="' + o.y + '" r="6" fill="#ec4899"/><text x="' + o.x + '" y="' + (o.y - 10) + '" font-size="10" text-anchor="middle" fill="#eef0f8">' + Math.round(o.p.v) + '%</text><text x="' + o.x + '" y="140" font-size="9" text-anchor="middle" fill="#a3aac4">' + esc(o.p.l) + '</text>').join('') + '</svg>';
+      }
+      document.getElementById('btn-create-session').addEventListener('click', () => { const n = document.getElementById('new-session-name').value.trim(); if (!n) return toast('Enter session name.'); const s = { id: uid('s'), name: n, created: new Date().toLocaleString() }; state.sessions.push(s); state.activeSessionId = s.id; document.getElementById('new-session-name').value = ''; save(); renderStudio(); toast('Created ' + n); });
+      document.getElementById('active-session-select').addEventListener('change', e => { state.activeSessionId = e.target.value; save(); renderStudio(); });
+      document.getElementById('cmp-sess-a').addEventListener('change', renderCompare);
+      document.getElementById('cmp-sess-b').addEventListener('change', renderCompare);
+      document.getElementById('btn-studio-csv').addEventListener('click', () => exportCSV(state.cog.filter(c => c.sessionId === state.activeSessionId), 'neurovital_session.csv'));
+      document.getElementById('btn-studio-json').addEventListener('click', () => dl('neurovital_session.json', JSON.stringify(state.cog.filter(c => c.sessionId === state.activeSessionId), null, 2), 'application/json'));
+
+      // Rule-Based Insights
+      function calcStats(arr) {
+        if (!arr.length) return { count: 0, mean: 0, med: 0, min: 0, max: 0, sd: 0 };
+        const s = arr.slice().sort((a, b) => a - b), mean = s.reduce((a, b) => a + b, 0) / s.length, mid = Math.floor(s.length / 2);
+        const med = s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+        const sd = Math.sqrt(s.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / s.length);
+        return { count: s.length, mean: +mean.toFixed(1), med: +med.toFixed(1), min: s[0], max: s[s.length - 1], sd: +sd.toFixed(1) };
+      }
+      function renderInsights() {
+        const rts = state.cog.map(c => c.rtMs).filter(v => typeof v === 'number');
+        const accs = state.cog.map(c => c.accPct).filter(v => typeof v === 'number');
+        const out = [];
+        if (rts.length) { const st = calcStats(rts); out.push({ t: 'Reaction-Time Rule', b: 'Mean ' + st.mean + ' ms, SD ' + st.sd + ' ms.', l: 'Affected by display lag & sleep.' }); }
+        if (accs.length) { const st = calcStats(accs); out.push({ t: 'Accuracy Rule', b: 'Mean ' + st.mean + '% across recorded tasks.', l: 'Small trial counts amplify errors.' }); }
+        out.push({ t: 'Confounders & Scope', b: 'Sleep, caffeine, noise, and familiarity influence scores. No medical inference.', l: 'Local rule-based output only.' });
+        document.getElementById('insights-output').innerHTML = out.map(o => '<div class="card" style="margin:0;"><h3>' + o.t + '</h3><p class="sub mb-2" style="color:var(--text);">' + o.b + '</p><div class="subcard" style="font-size:11.5px;"><strong>Limitation:</strong> ' + o.l + '</div></div>').join('');
+      }
+      document.getElementById('btn-run-insights').addEventListener('click', renderInsights);
+
+      // Safe Breathing (No Breath-Hold)
+      let bTimer = null, bRem = null, bIdx = 0, bSec = 0, bLeft = 0, remInt = null;
+      const syncBreath = cls => document.querySelectorAll('.mochi-svg').forEach(s => { s.classList.remove('breath-expand', 'breath-shrink'); if (cls) s.classList.add('breath-' + cls); });
+      document.getElementById('btn-b-start').addEventListener('click', () => {
+        if (bTimer) return;
+        const steps = [{ t: 'Inhale', s: 4, c: 'expand' }, { t: 'Exhale', s: 6, c: 'shrink' }];
+        bIdx = 0; bSec = steps[0].s; bLeft = Number(document.getElementById('b-duration').value) || 60;
+        const draw = () => { document.getElementById('b-circle').className = 'breath-circle ' + steps[bIdx].c; document.getElementById('b-phase').textContent = steps[bIdx].t; document.getElementById('b-sec').textContent = bSec; syncBreath(steps[bIdx].c); };
+        draw();
+        bTimer = setInterval(() => { bSec--; if (bSec <= 0) { bIdx = (bIdx + 1) % 2; bSec = steps[bIdx].s; } draw(); }, 1000);
+        bRem = setInterval(() => { bLeft--; document.getElementById('b-rem-status').textContent = 'Remaining: ' + Math.max(0, bLeft) + 's'; if (bLeft <= 0) { stopB(); state.calm.unshift({ id: uid('cal'), ts: new Date().toLocaleString(), val: 'Gentle breathing completed' }); save(); toast('Breathing session complete!'); } }, 1000);
+      });
+      function stopB() { clearInterval(bTimer); clearInterval(bRem); bTimer = null; bRem = null; document.getElementById('b-circle').className = 'breath-circle'; document.getElementById('b-phase').textContent = 'Ready'; document.getElementById('b-sec').textContent = '—'; document.getElementById('b-rem-status').textContent = 'Session timer: ready'; syncBreath(''); }
+      document.getElementById('btn-b-stop').addEventListener('click', stopB);
+      document.getElementById('b-reminder-toggle').addEventListener('change', e => { clearInterval(remInt); if (e.target.checked) { remInt = setInterval(() => toast('Gentle reminder: relax shoulders & breathe.'), 20 * 60 * 1000); toast('20-min reminder ON.'); } });
+      const sb = document.getElementById('s-bef'), sa = document.getElementById('s-aft');
+      sb.oninput = () => document.getElementById('s-bef-v').textContent = sb.value;
+      sa.oninput = () => document.getElementById('s-aft-v').textContent = sa.value;
+      document.getElementById('btn-save-calm').addEventListener('click', () => { state.calm.unshift({ id: uid('cal'), ts: new Date().toLocaleString(), val: 'Stress ' + sb.value + '→' + sa.value }); save(); toast('Saved stress check-in!'); });
+
+      // Tumbling-E & Contrast
+      const DIRS = [{ n: 'RIGHT', d: 0 }, { n: 'DOWN', d: 90 }, { n: 'LEFT', d: 180 }, { n: 'UP', d: 270 }];
+      let eLvl = 0, eDir = DIRS[0];
+      function drawEye() { eDir = DIRS[Math.floor(Math.random() * 4)]; const sc = Math.max(0.28, 1 - eLvl * 0.14); document.getElementById('eye-lbl').textContent = 'Level ' + (eLvl + 1) + ' / 6'; document.getElementById('eye-g').setAttribute('transform', 'translate(50 50) scale(' + sc + ') rotate(' + eDir.d + ') translate(-50 -50)'); }
+      document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => { if (b.getAttribute('data-eye') === eDir.n) { eLvl++; if (eLvl >= 6) { state.phys.unshift({ id: uid('ph'), kind: 'Eyesight', ts: new Date().toLocaleString(), val: '6/6' }); save(); eLvl = 0; } document.getElementById('eye-fb').textContent = 'Nice!'; } else { state.phys.unshift({ id: uid('ph'), kind: 'Eyesight', ts: new Date().toLocaleString(), val: 'Level ' + (eLvl + 1) }); save(); document.getElementById('eye-fb').textContent = 'Stopped at ' + (eLvl + 1); eLvl = 0; } drawEye(); }));
+      let cRnd = 1;
+      function drawContrast() { document.getElementById('con-lbl').textContent = 'Round ' + cRnd; const t = Math.floor(Math.random() * 9), d = Math.max(5, 24 - cRnd * 4), g = document.getElementById('con-grid'); g.innerHTML = ''; for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'contrast-tile'; b.style.background = 'hsl(252,32%,' + (i === t ? 52 + d : 52) + '%)'; b.onclick = () => { if (i === t) cRnd++; else { document.getElementById('con-fb').textContent = 'Reached Round ' + cRnd; cRnd = 1; } drawContrast(); }; g.appendChild(b); } }
+
+      // Visual Facial Symmetry
+      const fc = document.getElementById('face-canvas'), fctx = fc.getContext('2d');
+      let lastSym = '—', hasFace = false;
+      function clearFace() { fctx.fillStyle = '#0e101a'; fctx.fillRect(0, 0, 300, 300); fctx.strokeStyle = '#3a405a'; fctx.setLineDash([6, 4]); fctx.strokeRect(72, 46, 156, 208); fctx.setLineDash([]); lastSym = '—'; hasFace = false; document.getElementById('f-sym').textContent = '—'; document.getElementById('f-ratio').textContent = '—'; document.getElementById('face-input').value = ''; document.getElementById('face-status').textContent = 'Image deleted / canvas cleared.'; }
+      function drawFace(img) { fctx.fillStyle = '#0e101a'; fctx.fillRect(0, 0, 300, 300); if (img) { const s = Math.min(300 / img.width, 300 / img.height); fctx.drawImage(img, (300 - img.width * s) / 2, (300 - img.height * s) / 2, img.width * s, img.height * s); } else { fctx.fillStyle = '#241d3d'; fctx.beginPath(); fctx.ellipse(150, 150, 74, 100, 0, 0, Math.PI * 2); fctx.fill(); } hasFace = true; fctx.strokeStyle = '#c4b5fd'; fctx.lineWidth = 2; fctx.strokeRect(72, 46, 156, 208); fctx.beginPath(); fctx.moveTo(150, 46); fctx.lineTo(150, 254); fctx.stroke(); const data = fctx.getImageData(72, 46, 156, 208).data; let diff = 0, n = 0; for (let y = 0; y < 208; y++) for (let x = 0; x < 78; x++) { const a = (y * 156 + x) * 4, b = (y * 156 + (155 - x)) * 4; diff += Math.abs((0.299 * data[a] + 0.587 * data[a + 1] + 0.114 * data[a + 2]) - (0.299 * data[b] + 0.587 * data[b + 1] + 0.114 * data[b + 2])); n++; } lastSym = Math.max(0, Math.min(100, 100 - (diff / (n || 1)) / 2.55)).toFixed(1) + '%'; document.getElementById('f-sym').textContent = lastSym; document.getElementById('f-ratio').textContent = (156 / 208).toFixed(2); document.getElementById('face-status').textContent = 'Local luminance symmetry only (no landmarks).'; }
+      document.getElementById('btn-face-demo').addEventListener('click', () => drawFace(null));
+      document.getElementById('btn-face-delete').addEventListener('click', () => { clearFace(); toast('Image deleted.'); });
+      document.getElementById('face-input').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const im = new Image(); im.onload = () => drawFace(im); im.src = ev.target.result; }; r.readAsDataURL(f); });
+      document.getElementById('btn-save-face').addEventListener('click', () => { if (!hasFace) return toast('Load image or guide oval first.'); state.phys.unshift({ id: uid('ph'), kind: 'Symmetry', ts: new Date().toLocaleString(), val: lastSym }); save(); toast('Saved symmetry log.'); });
+
+      // Nutrition (16 Recipes, 8 Cuisines)
+      const RECIPES = [
+        { id: 'r1', c: 'Indian', g: 'Focus', t: 'Turmeric & Walnut Ragi Bowl', n: 'ALA, Curcumin' },
+        { id: 'r2', c: 'Indian', g: 'Energy', t: 'Sprouted Moong Pomegranate Chaat', n: 'Folate, Fiber' },
+        { id: 'r3', c: 'Korean', g: 'Focus', t: 'Sesame Spinach Bibimbap & Egg', n: 'Choline, Lutein' },
+        { id: 'r4', c: 'Korean', g: 'Calm', t: 'Doenjang Tofu & Wakame Broth', n: 'Magnesium' },
+        { id: 'r5', c: 'Japanese', g: 'Focus', t: 'Miso Salmon & Edamame Bowl', n: 'DHA/EPA' },
+        { id: 'r6', c: 'Japanese', g: 'Calm', t: 'Matcha & Kinako Oat Latte', n: 'L-Theanine' },
+        { id: 'r7', c: 'Chinese', g: 'Eyes', t: 'Steamed Ginger Sea Bass & Bok Choy', n: 'Omega-3, Vit A' },
+        { id: 'r8', c: 'Chinese', g: 'Eyes', t: 'Black Sesame & Goji Tonic', n: 'Zeaxanthin' },
+        { id: 'r9', c: 'Pan-Asian', g: 'Energy', t: 'Lemongrass Tempeh Bowl', n: 'Protein, B-Vits' },
+        { id: 'r10', c: 'Pan-Asian', g: 'Energy', t: 'Avocado Lime Smoothie', n: 'Healthy Fats' },
+        { id: 'r11', c: 'American', g: 'Focus', t: 'Blueberry Walnut Oats', n: 'Anthocyanins' },
+        { id: 'r12', c: 'American', g: 'Calm', t: 'Salmon & Pumpkin Seed Salad', n: 'Zinc, Mg' },
+        { id: 'r13', c: 'Italian', g: 'Energy', t: 'Tuscan White Bean Bruschetta', n: 'Polyphenols' },
+        { id: 'r14', c: 'Italian', g: 'Eyes', t: 'Sardine & Tomato Pasta', n: 'DHA, Lycopene' },
+        { id: 'r15', c: 'Spanish', g: 'Calm', t: 'Chickpea Paprika Stew', n: 'Vit B6, Mg' },
+        { id: 'r16', c: 'Spanish', g: 'Eyes', t: 'Gazpacho Verde & Almonds', n: 'Vit E, Lutein' }
+      ];
+      function renderRecipes() {
+        const c = document.getElementById('n-cuisine').value, g = document.getElementById('n-goal').value;
+        const list = RECIPES.filter(r => (c === 'ALL' || r.c === c) && (g === 'ALL' || r.g === g));
+        document.getElementById('n-count').textContent = list.length + ' recipes';
+        document.getElementById('n-grid').innerHTML = list.map(r => { const sv = state.meals.some(m => m.id === r.id); return '<div class="card" style="margin:0;"><div class="row between mb-2"><span class="pill pill-lav">' + r.c + '</span><span class="pill pill-pink">' + r.g + '</span></div><h3>' + esc(r.t) + '</h3><p class="sub mb-2">' + esc(r.n) + '</p><button type="button" class="btn btn-sm ' + (sv ? 'btn-mint' : 'btn-lav') + '" data-mr="' + r.id + '">' + (sv ? '✓ Saved' : '+ Save') + '</button></div>'; }).join('');
+        document.querySelectorAll('[data-mr]').forEach(b => b.addEventListener('click', () => { const id = b.getAttribute('data-mr'), rec = RECIPES.find(x => x.id === id), i = state.meals.findIndex(x => x.id === id); if (i >= 0) state.meals.splice(i, 1); else state.meals.unshift(rec); save(); renderRecipes(); }));
+      }
+      document.getElementById('n-cuisine').addEventListener('change', renderRecipes);
+      document.getElementById('n-goal').addEventListener('change', renderRecipes);
+
+      // Stats, Charts & DOI Library
+      function renderStats() {
+        const rts = customCsvNums.length ? customCsvNums : state.cog.map(c => c.rtMs).filter(v => typeof v === 'number');
+        if (rts.length) {
+          const st = calcStats(rts);
+          document.getElementById('st-mean').textContent = st.mean; document.getElementById('st-med').textContent = st.med; document.getElementById('st-minmax').textContent = st.min + '–' + st.max; document.getElementById('st-sd').textContent = st.sd;
+          const mx = Math.max(...rts, 1);
+          document.getElementById('chart-hist').innerHTML = '<svg viewBox="0 0 360 130">' + rts.slice(0, 10).map((v, i) => { const h = Math.max(10, (v / mx) * 95), x = 18 + i * 32; return '<rect x="' + x + '" y="' + (116 - h) + '" width="22" height="' + h + '" rx="4" fill="#38bdf8"/><text x="' + (x + 11) + '" y="' + (110 - h) + '" font-size="9" text-anchor="middle" fill="#eef0f8">' + Math.round(v) + '</text>'; }).join('') + '</svg>';
+        } else { document.getElementById('st-mean').textContent = '—'; document.getElementById('chart-hist').innerHTML = '<p class="sub" style="padding:14px;text-align:center;">No SRT/CSV values yet.</p>'; }
+        const acc = state.cog.filter(c => typeof c.accPct === 'number').slice(0, 6);
+        document.getElementById('chart-acc').innerHTML = acc.length ? '<svg viewBox="0 0 360 130">' + acc.map((c, i) => { const h = Math.max(8, (c.accPct / 100) * 90), x = 24 + i * 52; return '<rect x="' + x + '" y="' + (110 - h) + '" width="32" height="' + h + '" rx="5" fill="#ec4899"/><text x="' + (x + 16) + '" y="124" font-size="9" text-anchor="middle" fill="#a3aac4">' + c.accPct + '%</text>'; }).join('') + '</svg>' : '<p class="sub" style="padding:14px;text-align:center;">No accuracy runs yet.</p>';
+      }
+      document.getElementById('btn-csv-demo').addEventListener('click', () => { customCsvNums = [245, 260, 252, 288, 271, 240, 295, 264]; renderStats(); toast('Loaded sample CSV!'); });
+      document.getElementById('csv-in').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const n = []; String(ev.target.result || '').trim().split(/\r?\n/).slice(1).forEach(l => l.split(',').forEach(v => { const x = Number(v); if (!Number.isNaN(x) && v.trim() !== '') n.push(x); })); customCsvNums = n; renderStats(); }; r.readAsText(f); });
+
+      const LIB = [
+        { t: 'Working Memory', s: 'Established Finding', d: 'Active short-term workspace.', c: 'Baddeley (1992) Science', u: 'https://doi.org/10.1126/science.1736359' },
+        { t: 'Attention Networks', s: 'Established Finding', d: 'Alerting, orienting & control.', c: 'Posner & Petersen (1990)', u: 'https://doi.org/10.1146/annurev.ne.13.030190.000325' },
+        { t: 'Executive Control', s: 'Established Finding', d: 'Inhibitory control & flexibility.', c: 'Diamond (2013) Annu. Rev. Psychol.', u: 'https://doi.org/10.1146/annurev-psych-113011-143750' },
+        { t: 'Neuroplasticity', s: 'Emerging Research', d: 'Structural adaptation to learning.', c: 'Draganski et al. (2004) Nature', u: 'https://doi.org/10.1038/427311a' },
+        { t: 'Sleep & Cognition', s: 'Established Finding', d: 'Consolidation & alertness.', c: 'Walker (2008) Prog. Brain Res.', u: 'https://doi.org/10.1016/S0079-6123(08)00419-6' },
+        { t: 'Stress & PFC', s: 'Emerging Research', d: 'Acute stress modulates prefrontal circuits.', c: 'Arnsten (2009) Nat. Rev. Neurosci.', u: 'https://doi.org/10.1038/nrn2648' }
+      ];
+      function renderLibrary() {
+        const f = document.getElementById('lib-filter').value;
+        document.getElementById('lib-grid').innerHTML = LIB.filter(x => f === 'ALL' || x.s === f).map(x => '<div class="subcard"><div class="row between mb-2"><strong>' + esc(x.t) + '</strong><span class="pill ' + (x.s === 'Established Finding' ? 'pill-mint' : 'pill-butter') + '">' + x.s + '</span></div><p class="sub mb-2">' + esc(x.d) + '</p><p class="mono" style="font-size:11px;">' + esc(x.c) + ' <a href="' + x.u + '" target="_blank" rel="noopener noreferrer" style="color:var(--sky);">DOI ↗</a></p></div>').join('');
+      }
+      document.getElementById('lib-filter').addEventListener('change', renderLibrary);
+
+      // Report Generator
+      const repM = document.getElementById('report-modal');
+      function openReport() {
+        const sel = document.getElementById('rep-session-select');
+        sel.innerHTML = state.sessions.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>').join('');
+        sel.value = state.activeSessionId; buildReport(sel.value); repM.classList.add('open');
+      }
+      function buildReport(sid) {
+        const s = state.sessions.find(x => x.id === sid) || state.sessions[0];
+        const runs = state.cog.filter(c => c.sessionId === s.id);
+        document.getElementById('rep-body').innerHTML = '<h2>' + esc(s.name) + '</h2><p class="sub mb-2">Generated: ' + new Date().toLocaleString() + ' · Non-Clinical Research Report</p><div class="table-wrap mb-2"><table><thead><tr><th>Task</th><th>Time</th><th>Result</th></tr></thead><tbody>' + (runs.length ? runs.map(r => '<tr><td>' + esc(r.kind) + '</td><td>' + esc(r.ts) + '</td><td class="mono">' + esc(r.val) + '</td></tr>').join('') : '<tr><td colspan="3">No runs.</td></tr>') + '</tbody></table></div><p class="sub">Limitations: Educational browser experiment; no clinical diagnosis.</p>';
+      }
+      document.getElementById('btn-studio-report').addEventListener('click', openReport);
+      document.getElementById('btn-ws-report').addEventListener('click', openReport);
+      document.getElementById('btn-close-report').addEventListener('click', () => repM.classList.remove('open'));
+      document.getElementById('rep-session-select').addEventListener('change', e => buildReport(e.target.value));
+      document.getElementById('btn-rep-print').addEventListener('click', () => window.print());
+      document.getElementById('btn-rep-csv').addEventListener('click', () => exportCSV(state.cog.filter(c => c.sessionId === document.getElementById('rep-session-select').value), 'neurovital_report.csv'));
+
+      // Workspace
+      function renderWorkspace() {
+        updateStorageMeter();
+        const q = document.getElementById('ws-search').value.trim().toLowerCase();
+        const rows = state.cog.filter(r => !q || (r.kind + r.val + getSessionName(r.sessionId)).toLowerCase().includes(q));
+        document.getElementById('ws-logs').innerHTML = rows.length ? '<table><thead><tr><th>Session</th><th>Task</th><th>Result</th><th></th></tr></thead><tbody>' + rows.map(r => '<tr><td>' + esc(getSessionName(r.sessionId)) + '</td><td>' + esc(r.kind) + '</td><td class="mono">' + esc(r.val) + '</td><td><button type="button" class="btn btn-sm btn-rose" data-del="' + esc(r.id) + '">✕</button></td></tr>').join('') + '</tbody></table>' : '<p class="sub">No logs.</p>';
+        document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { state.cog = state.cog.filter(x => x.id !== b.getAttribute('data-del')); save(); renderWorkspace(); }));
+        document.getElementById('ws-meals').innerHTML = state.meals.length ? state.meals.map(m => '<div><strong>' + esc(m.t) + '</strong> (' + esc(m.c) + ')</div>').join('') : 'No recipes saved.';
+      }
+      document.getElementById('ws-search').addEventListener('input', renderWorkspace);
+      document.getElementById('btn-ws-backup').addEventListener('click', () => { dl('neurovital_v7_backup.json', JSON.stringify(state, null, 2), 'application/json'); toast('Backup exported!'); });
+      document.getElementById('ws-restore-in').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const p = JSON.parse(String(ev.target.result || '')); if (!p || !Array.isArray(p.sessions) || !Array.isArray(p.cog)) throw new Error('Bad'); state = Object.assign(defaultState(), p); save(); renderCustomArt(); renderWorkspace(); toast('Restored JSON!'); } catch (err) { toast('Invalid JSON file.'); } }; r.readAsText(f); });
+      document.getElementById('btn-ws-reset').addEventListener('click', () => { state = defaultState(); save(); renderWorkspace(); toast('All local data reset.'); });
+
+      // Init
+      buildAmbient();
+      renderCustomArt();
+      applyLang('en');
+      updateKPIs();
+      updateStorageMeter();
+      drawEye();
+      drawContrast();
+      clearFace();
+      renderRecipes();
+      renderLibrary();
+      renderStats();
+    })();
+  </script>
+</body>
+</html>
